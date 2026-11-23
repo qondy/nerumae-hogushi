@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寝る前夜ほぐし — 機能紹介</title>
+<meta name="description" content="寝る前の体のメンテナンスを毎晩続けるアプリ。ストレッチ・ボディーボードなどのメンテをタイマーつきでチェック、就寝時刻から逆算した快眠じゅんび、連続日数・カレンダー・翌朝のふりかえり。">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b4b8c">
+<meta property="og:title" content="寝る前夜ほぐし — 機能紹介">
+<meta property="og:image" content="__APP_URL__/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --c1: #3b4b8c;
+    --c2: #33417a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    background: #1a1a1a;
+    color: #ececec;
+    line-height: 1.7;
+  }
+  a { color: inherit; text-decoration: none; }
+  .topbar {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 24px 20px 0;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    color: #9a9a9a;
+    transition: color .15s ease;
+  }
+  .back-link:hover { color: #fff; }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--c1);
+    margin: 24px 20px 0;
+    border-radius: 24px;
+    padding: 64px 24px;
+    text-align: center;
+  }
+  .hero::before, .hero::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: #ffffff;
+    opacity: 0.07;
+    filter: blur(10px);
+  }
+  .hero::before { width: 240px; height: 240px; top: -80px; left: -60px; }
+  .hero::after { width: 300px; height: 300px; bottom: -120px; right: -80px; }
+  .badge {
+    position: relative;
+    width: 128px;
+    height: 128px;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.94);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--c1);
+    box-shadow: 0 0 0 14px rgba(255,255,255,0.14);
+  }
+  .category-pill {
+    position: relative;
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    position: relative;
+    margin: 0 0 12px;
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 800;
+    color: #fff;
+  }
+  .hero p.tagline {
+    position: relative;
+    margin: 0 auto 32px;
+    max-width: 520px;
+    font-size: 17px;
+    color: rgba(255,255,255,0.88);
+  }
+  .cta {
+    position: relative;
+    display: inline-block;
+    background: #fff;
+    color: #1a1a1a;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 14px 36px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    transition: transform .15s ease;
+  }
+  .cta:hover { transform: translateY(-2px); }
+
+  .features {
+    max-width: 880px;
+    margin: 56px auto 0;
+    padding: 0 20px;
+  }
+  .features h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 24px;
+    color: #fff;
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .feature-card {
+    background: #1a1e30;
+    border: 1px solid #2e3556;
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .feature-icon {
+    color: var(--c1);
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+  .feature-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: #fff;
+  }
+  .feature-desc {
+    font-size: 15px;
+    color: #c9cee6;
+    margin: 0;
+  }
+
+  .steps {
+    max-width: 880px;
+    margin: 40px auto 0;
+    padding: 0 20px;
+  }
+  .steps h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 20px;
+    color: #fff;
+  }
+  .step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 14px 0;
+    border-top: 1px solid #2e3556;
+  }
+  .step:first-of-type { border-top: 0; }
+  .step-num {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--c1);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step p { margin: 0; font-size: 15px; color: #d4d8ec; }
+  .step strong { color: #fff; }
+
+  .note {
+    max-width: 880px;
+    margin: 24px auto 0;
+    padding: 0 20px;
+    font-size: 13px;
+    color: #a3aacb;
+  }
+
+  .footer-cta {
+    max-width: 880px;
+    margin: 56px auto 0;
+    padding: 0 20px 64px;
+    text-align: center;
+  }
+  .footer-cta .cta {
+    background: var(--c1);
+    color: #fff;
+    box-shadow: none;
+  }
+  .footer-links {
+    margin-top: 20px;
+    font-size: 13px;
+    color: #a3aacb;
+  }
+  .footer-links a { color: #9a9a9a; }
+  .footer-links a:hover { color: #fff; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back-link" href="https://apps.yuji-nakamura.com/">← アプリ一覧に戻る</a>
+  </div>
+
+  <section class="hero">
+    <span class="category-pill">健康</span>
+    <div class="badge"><svg width="72" height="72" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M38 12 A22 22 0 1 0 52 44 A17 17 0 0 1 38 12 Z"/><path d="M50 13 Q51.2 19.8 57 21 Q51.2 22.2 50 29 Q48.8 22.2 43 21 Q48.8 19.8 50 13 Z"/></svg></div>
+    <h1>寝る前夜ほぐし</h1>
+    <p class="tagline">一日がんばった体を、寝る前にほぐしてリセット。ストレッチやボディーボードなどのメンテと、ぐっすり眠るための準備を、毎晩のチェックリストで続けましょう。</p>
+    <a class="cta" href="__APP_URL__">アプリを使ってみる →</a>
+  </section>
+
+  <section class="features">
+    <h2>できること</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="30" height="30" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 34 L26 46 L50 18"/></svg></div>
+        <h3 class="feature-title">体のメンテをチェック</h3>
+        <p class="feature-desc">ストレッチ・ボディーボードなど、毎晩やりたいメンテを自分で登録。タップでチェックして、全部できたら「メンテ完了」の夜になります。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="30" height="30" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="34" r="20"/><path d="M32 22 V34 L40 40"/><path d="M26 8 H38"/></svg></div>
+        <h3 class="feature-title">タイマーつき</h3>
+        <p class="feature-desc">項目ごとに30秒〜20分のタイマーを設定できます。時間になると小さなチャイム（対応端末では振動も）でお知らせして、自動でチェック。タイマー中は画面が消えにくくなります。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="30" height="30" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M38 12 A22 22 0 1 0 52 44 A17 17 0 0 1 38 12 Z"/><path d="M50 13 Q51.2 19.8 57 21 Q51.2 22.2 50 29 Q48.8 22.2 43 21 Q48.8 19.8 50 13 Z"/></svg></div>
+        <h3 class="feature-title">快眠じゅんび</h3>
+        <p class="feature-desc">寝たい時刻を決めると、お風呂・スマホを置く・明かりを落とすなどの準備を、就寝から逆算した時刻で並べます。「そろそろ」「いまの時間」がひと目でわかります。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="30" height="30" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 46 L22 36 L32 42 L50 22"/><path d="M42 22 H50 V30"/></svg></div>
+        <h3 class="feature-title">続けられる仕掛け</h3>
+        <p class="feature-desc">メンテ完了の連続日数・最長記録・月のカレンダーで、続けた夜が目に見えて積み上がります。経験値でランクも上がっていきます。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="30" height="30" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10 L38 24 L53 25 L41 35 L45 50 L32 42 L19 50 L23 35 L11 25 L26 24 Z"/></svg></div>
+        <h3 class="feature-title">翌朝のふりかえり</h3>
+        <p class="feature-desc">朝、昨夜の寝つきと目覚めを星5つで記録。メンテを完了した夜とそうでない夜の眠りをくらべて、効いているかを確かめられます。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="30" height="30" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="10" width="40" height="44" rx="6"/><path d="M22 24 H42"/><path d="M22 34 H42"/><path d="M22 44 H34"/></svg></div>
+        <h3 class="feature-title">今日の快眠メモ</h3>
+        <p class="feature-desc">お風呂のタイミング・光・カフェインなど、ぐっすり眠るためのヒントを日替わりでひとつ表示します。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps">
+    <h2>使い方</h2>
+    <div class="step">
+      <span class="step-num">1</span>
+      <p><strong>Googleでログイン</strong>：記録はあなた専用の領域に保存され、スマホとパソコンで同じデータを見られます。</p>
+    </div>
+    <div class="step">
+      <span class="step-num">2</span>
+      <p><strong>メンテ項目と就寝時刻を登録</strong>：「項目」タブで、毎晩やりたいメンテ（タイマーの長さも）と寝たい時刻を決めます。快眠じゅんびは「おすすめを入れる」でまとめて追加できます。</p>
+    </div>
+    <div class="step">
+      <span class="step-num">3</span>
+      <p><strong>夜は「今夜」を開いてチェック</strong>：じゅんびの時刻を目安に準備して、メンテはタイマーを使いながらチェック。全部できたらメンテ完了です。</p>
+    </div>
+    <div class="step">
+      <span class="step-num">4</span>
+      <p><strong>朝はふりかえり</strong>：昨夜の寝つきと目覚めを星で記録。「きろく」タブで連続日数やカレンダー、メンテと眠りの関係を見返せます。</p>
+    </div>
+  </section>
+
+  <p class="note">※ 快眠のヒントは一般的な生活習慣の情報で、医療的な助言ではありません。眠れない状態が続くときや、体に痛みがあるときは、無理をせず医師などの専門家にご相談ください。</p>
+
+  <section class="footer-cta">
+    <a class="cta" href="__APP_URL__">今すぐ使ってみる →</a>
+    <p class="footer-links"><a href="https://apps.yuji-nakamura.com/">他のアプリも見る</a></p>
+  </section>
+</body>
+</html>

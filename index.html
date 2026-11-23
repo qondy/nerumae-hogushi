@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-J41Z0NHW20"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-J41Z0NHW20', { 'app_name': 'nerumae-hogushi' });
+  </script>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3b4b8c">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>寝る前夜ほぐし</title>
+  <meta name="description" content="寝る前の体のメンテナンスを毎晩続けるアプリ。ストレッチ・ボディーボードなど自分のメンテ項目をタイマーつきでチェックし、就寝時刻から逆算した快眠じゅんびで、ぐっすり眠れる夜をととのえます。連続日数・カレンダー・翌朝のふりかえりつき。">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <meta property="og:title" content="寝る前夜ほぐし">
+  <meta property="og:description" content="寝る前に体をほぐして、ぐっすり眠る。メンテ項目をタイマーつきでチェック、就寝時刻から逆算した快眠じゅんび、連続日数と翌朝のふりかえりで続けられます。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="__APP_URL__/ogp.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="__APP_URL__/ogp.png">
+  <!-- ime-enter-guard v2: 日本語入力の変換確定のEnterで、フォーム送信やアプリのEnter処理が動かないようにする。キー自体は止めない（Safariは変換中のkeydownをpreventDefaultすると変換を確定できなくなるため）。代わりにアプリ側のEnter処理への伝播を止め、その直後のsubmitを取り消す -->
+  <script>(function(){var c=false,t=0,k=0;addEventListener('compositionstart',function(){c=true},true);addEventListener('compositionend',function(){c=false;t=Date.now()},true);addEventListener('keydown',function(e){if(e.key!=='Enter')return;if(!(c||e.isComposing||e.keyCode===229||Date.now()-t<100))return;k=Date.now();e.stopImmediatePropagation()},true);addEventListener('submit',function(e){if(c||Date.now()-k<500){e.preventDefault();e.stopImmediatePropagation()}},true)})();</script>
+</head>
+<body>
+  <!-- ログイン画面 -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <span class="login-card__logo"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M38 12 A22 22 0 1 0 52 44 A17 17 0 0 1 38 12 Z"/><path d="M50 13 Q51.2 19.8 57 21 Q51.2 22.2 50 29 Q48.8 22.2 43 21 Q48.8 19.8 50 13 Z"/></svg></span>
+      <h1 class="login-card__title">寝る前夜ほぐし</h1>
+      <p class="login-card__tagline">寝る前に、体をほぐして、ぐっすり眠る。<br>毎晩のメンテと快眠じゅんびを続けよう。</p>
+      <button id="btn-google-login" class="google-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Googleでログイン
+      </button>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <header class="app-header">
+      <span class="app-header__brand"><svg width="28" height="28" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-7px"><path d="M38 12 A22 22 0 1 0 52 44 A17 17 0 0 1 38 12 Z"/><path d="M50 13 Q51.2 19.8 57 21 Q51.2 22.2 50 29 Q48.8 22.2 43 21 Q48.8 19.8 50 13 Z"/></svg> 寝る前夜ほぐし</span>
+      <nav class="app-header__nav">
+        <a href="about.html" class="app-header__about-link">アプリについて</a>
+        <div id="user-info" class="app-header__user hidden">
+          <img id="user-avatar" class="app-header__avatar" src="" alt="" />
+          <span id="user-name" class="app-header__name"></span>
+          <button id="btn-logout" class="btn btn--ghost btn--sm">ログアウト</button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="tabs-bar">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tabs__btn is-active" role="tab" data-tab="tonight" aria-selected="true">今夜</button>
+        <button type="button" class="tabs__btn" role="tab" data-tab="log" aria-selected="false">きろく</button>
+        <button type="button" class="tabs__btn" role="tab" data-tab="items" aria-selected="false">項目</button>
+      </div>
+    </div>
+
+    <main class="app-main">
+      <p id="loading" class="loading">読み込み中…</p>
+
+      <!-- 今夜 -->
+      <section class="panel hidden" data-panel="tonight">
+        <!-- 翌朝のふりかえり -->
+        <div id="review-card" class="review-card hidden">
+          <div class="review-card__head">
+            <h2 class="review-card__title">昨夜はよく眠れましたか？</h2>
+            <button type="button" id="btn-review-later" class="btn btn--ghost btn--sm">あとで</button>
+          </div>
+          <p class="review-card__sub" id="review-sub"></p>
+          <div class="rating" data-rating="onset">
+            <span class="rating__label">寝つき</span>
+            <div class="rating__stars" id="review-onset" role="radiogroup" aria-label="寝つき"></div>
+            <span class="rating__text" id="review-onset-text"></span>
+          </div>
+          <div class="rating" data-rating="wake">
+            <span class="rating__label">目覚め</span>
+            <div class="rating__stars" id="review-wake" role="radiogroup" aria-label="目覚め"></div>
+            <span class="rating__text" id="review-wake-text"></span>
+          </div>
+          <button type="button" id="btn-review-save" class="btn btn--primary btn--block">記録する</button>
+        </div>
+
+        <div id="night-card" class="night-card">
+          <div class="night-card__head">
+            <span class="night-card__date" id="night-date"></span>
+            <button type="button" id="btn-bedtime" class="night-card__bedtime">就寝 <span id="night-bedtime"></span></button>
+          </div>
+          <div class="night-card__countdown" id="night-countdown"></div>
+          <div class="meter" aria-hidden="true"><div class="meter__bar" id="night-meter"></div></div>
+          <div class="night-card__row">
+            <span id="night-progress"></span>
+            <span id="night-streak" class="night-card__streak"></span>
+          </div>
+        </div>
+
+        <div id="complete-banner" class="complete-banner hidden">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M38 12 A22 22 0 1 0 52 44 A17 17 0 0 1 38 12 Z"/></svg>
+          <div>
+            <div class="complete-banner__title">今夜のメンテ、完了！</div>
+            <div class="complete-banner__text">体がゆるんだら、明かりを落としておやすみなさい。</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title section__title--lg">体のメンテ</h2>
+            <p class="section__desc">タップでチェック。タイマーを押すと時間を計り、終わると自動でチェックします。</p>
+          </div>
+          <div id="care-list" class="check-list"></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title section__title--lg">快眠じゅんび</h2>
+            <p class="section__desc">就寝時刻から逆算した、やっておきたいことの目安です。</p>
+          </div>
+          <div id="prep-list" class="check-list"></div>
+        </div>
+
+        <div class="tip-card">
+          <div class="tip-card__label">今日の快眠メモ</div>
+          <p class="tip-card__text" id="tip-text"></p>
+        </div>
+      </section>
+
+      <!-- きろく -->
+      <section class="panel hidden" data-panel="log">
+        <div class="stat-row">
+          <div class="stat-card"><div class="stat-card__value" id="stat-streak">0</div><div class="stat-card__label">連続（夜）</div></div>
+          <div class="stat-card"><div class="stat-card__value" id="stat-total">0</div><div class="stat-card__label">完了した夜</div></div>
+          <div class="stat-card"><div class="stat-card__value" id="stat-best">0</div><div class="stat-card__label">最長の連続</div></div>
+        </div>
+
+        <div id="rank-card" class="waku-rank section hidden"></div>
+
+        <div class="section">
+          <div class="month-nav">
+            <button type="button" id="btn-prev-month" class="btn btn--ghost btn--sm" aria-label="前の月">←</button>
+            <h2 class="month-nav__title" id="month-title"></h2>
+            <button type="button" id="btn-next-month" class="btn btn--ghost btn--sm" aria-label="次の月">→</button>
+          </div>
+          <div class="calendar" id="calendar"></div>
+          <div class="calendar-legend">
+            <span><i class="calendar-legend__dot is-complete"></i>メンテ完了</span>
+            <span><i class="calendar-legend__dot is-partial"></i>一部できた</span>
+          </div>
+          <p class="section__desc">日付をタップすると、その夜の記録を見直し・修正できます。</p>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title">メンテと眠りの関係</h2>
+            <p class="section__desc">翌朝のふりかえりから、メンテを完了した夜とそうでない夜の平均をくらべます。</p>
+          </div>
+          <div id="effect-box" class="effect-box"></div>
+        </div>
+      </section>
+
+      <!-- 項目 -->
+      <section class="panel hidden" data-panel="items">
+        <div class="section card-surface">
+          <div class="field field--inline">
+            <label class="field__label" for="input-bedtime">就寝の目標時刻</label>
+            <div class="bedtime-row">
+              <input type="time" id="input-bedtime" step="300" required />
+              <button type="button" id="btn-bedtime-save" class="btn btn--primary">保存</button>
+            </div>
+            <p class="field__note">快眠じゅんびの時刻は、この時刻から逆算して表示します。</p>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section__head section__head--row">
+            <h2 class="section__title">体のメンテ</h2>
+            <button type="button" id="btn-add-care" class="btn btn--ghost btn--sm">＋ 追加</button>
+          </div>
+          <div id="care-edit-list" class="edit-list"></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head section__head--row">
+            <h2 class="section__title">快眠じゅんび</h2>
+            <button type="button" id="btn-add-prep" class="btn btn--ghost btn--sm">＋ 追加</button>
+          </div>
+          <div id="prep-edit-list" class="edit-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 Yuji Nakamura. All rights reserved.</p>
+      <p><a href="https://apps.yuji-nakamura.com/" target="_blank" rel="noopener">他のアプリを見る →</a></p>
+    </footer>
+
+    <a href="about.html" class="about-btn"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="20"/><circle cx="32" cy="22" r="1.5" fill="currentColor" stroke="none"/><line x1="32" y1="30" x2="32" y2="44"/></svg> アプリについて</a>
+    <button id="feedback-btn" class="feedback-btn" aria-label="ご意見・ご要望"><svg width="22" height="22" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-6px"><rect x="8" y="14" width="48" height="30" rx="8"/><path d="M22 44 L14 54 V44"/></svg> ご意見</button>
+  </div>
+
+  <!-- 項目の追加・編集 -->
+  <div id="item-modal-overlay" class="dialog-overlay">
+    <form id="item-form" class="modal" novalidate>
+      <div class="modal__head">
+        <div class="modal__title" id="item-modal-title">メンテ項目を追加</div>
+        <button type="button" id="btn-item-close" class="modal__close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="field">
+        <label class="field__label" for="input-item-title">名前</label>
+        <input type="text" id="input-item-title" maxlength="30" autocomplete="off" required />
+      </div>
+      <div class="field" id="field-seconds">
+        <label class="field__label" for="input-item-seconds">タイマー<span class="field__hint">終わると自動でチェックします</span></label>
+        <select id="input-item-seconds" class="select"></select>
+      </div>
+      <div class="field" id="field-offset">
+        <label class="field__label" for="input-item-offset">やる時刻の目安</label>
+        <select id="input-item-offset" class="select"></select>
+      </div>
+      <div class="modal__actions">
+        <button type="button" id="btn-item-delete" class="btn btn--ghost is-danger hidden modal__actions-left">削除</button>
+        <button type="button" id="btn-item-cancel" class="btn btn--ghost">キャンセル</button>
+        <button type="submit" id="btn-item-submit" class="btn btn--primary">保存する</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 過去の夜の記録 -->
+  <div id="night-modal-overlay" class="dialog-overlay">
+    <div class="modal">
+      <div class="modal__head">
+        <div class="modal__title" id="night-modal-title"></div>
+        <button type="button" id="btn-night-close" class="modal__close" aria-label="閉じる">&times;</button>
+      </div>
+      <h3 class="modal__subtitle">体のメンテ</h3>
+      <div id="night-care-list" class="check-list check-list--compact"></div>
+      <h3 class="modal__subtitle">快眠じゅんび</h3>
+      <div id="night-prep-list" class="check-list check-list--compact"></div>
+      <h3 class="modal__subtitle">翌朝のふりかえり</h3>
+      <div class="rating">
+        <span class="rating__label">寝つき</span>
+        <div class="rating__stars" id="night-onset" role="radiogroup" aria-label="寝つき"></div>
+      </div>
+      <div class="rating">
+        <span class="rating__label">目覚め</span>
+        <div class="rating__stars" id="night-wake" role="radiogroup" aria-label="目覚め"></div>
+      </div>
+      <p class="modal__note">チェックや星はタップするとすぐに保存されます。</p>
+      <div class="modal__actions">
+        <button type="button" id="btn-night-clear" class="btn btn--ghost is-danger modal__actions-left">この夜の記録を消す</button>
+        <button type="button" id="btn-night-done" class="btn btn--primary">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 就寝時刻 -->
+  <div id="bedtime-modal-overlay" class="dialog-overlay">
+    <form id="bedtime-form" class="modal modal--sm" novalidate>
+      <div class="modal__head">
+        <div class="modal__title">就寝の目標時刻</div>
+        <button type="button" id="btn-bedtime-close" class="modal__close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="field">
+        <input type="time" id="input-bedtime-modal" step="300" required aria-label="就寝の目標時刻" />
+      </div>
+      <div class="modal__actions">
+        <button type="button" id="btn-bedtime-cancel" class="btn btn--ghost">キャンセル</button>
+        <button type="submit" id="btn-bedtime-modal-save" class="btn btn--primary">保存する</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 確認ダイアログ（カスタムUI） -->
+  <div id="confirm-dialog-overlay" class="dialog-overlay">
+    <div class="dialog">
+      <div class="dialog__title" id="confirm-dialog-title">削除しますか？</div>
+      <div class="dialog__text" id="confirm-dialog-text">削除すると元に戻せません。</div>
+      <div class="dialog__actions">
+        <button id="btn-confirm-cancel" class="btn btn--ghost">キャンセル</button>
+        <button id="btn-confirm-ok" class="btn btn--danger">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 要望送信モーダル -->
+  <div id="feedback-modal-overlay" class="dialog-overlay">
+    <div class="modal">
+      <div class="modal__head">
+        <div class="modal__title">ご意見・ご要望</div>
+        <button id="btn-feedback-close" class="modal__close" aria-label="閉じる">&times;</button>
+      </div>
+      <textarea id="input-feedback-message" rows="5" maxlength="2000" placeholder="ご意見・ご要望・バグ報告など、なんでもどうぞ"></textarea>
+      <div class="modal__actions">
+        <button id="btn-feedback-send" class="btn btn--primary">送信する</button>
+      </div>
+      <p class="modal__note">送信内容は開発者に届きます。個人情報は入力しないでください。</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="js/main.js"></script>
+</body>
+</html>
