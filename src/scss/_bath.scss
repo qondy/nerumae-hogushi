@@ -1,0 +1,352 @@
+// ===== お風呂（湯活から移植した機能） =====
+$color-bath: #b4532a; // お湯のあたたかさ。文字にも使えるコントラスト
+$color-bath-soft: #fbeee6;
+
+// 今夜のお風呂
+.bath-card {
+  background: $color-surface;
+  border-radius: $radius-lg;
+  padding: $spacing-md;
+  box-shadow: 0 1px 6px rgba($color-primary, 0.08);
+  border-left: 4px solid $color-bath;
+
+  &.is-done {
+    background: $color-bath-soft;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+
+    .btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+  }
+
+  &__check {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: $color-bath;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__title {
+    font-weight: 800;
+    color: $color-bath;
+  }
+
+  &__text {
+    font-size: $font-size-sm;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  &__recipe {
+    font-size: $font-size-xs;
+    color: $color-text-muted;
+    overflow-wrap: anywhere;
+  }
+
+  &__guide {
+    display: flex;
+    align-items: flex-start;
+    gap: $spacing-sm;
+    margin-bottom: $spacing-md;
+
+    .bath-card__text {
+      flex: 1 1 auto;
+    }
+
+    .status-chip {
+      flex-shrink: 0;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+
+    .btn--primary {
+      flex: 1 1 100%;
+      min-height: 44px;
+    }
+  }
+
+  &__quick {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// 過去の夜のモーダル
+.night-bath {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  background: $color-surface-2;
+  border-radius: $radius-md;
+  padding: $spacing-sm $spacing-md;
+
+  &__text {
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+  }
+
+  .btn {
+    flex-shrink: 0;
+  }
+}
+
+.calendar__bath {
+  position: absolute;
+  bottom: 1px;
+  left: 3px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 800;
+  color: $color-bath;
+}
+
+.calendar__day.is-complete .calendar__bath {
+  color: #fff;
+}
+
+.calendar-legend__bath {
+  font-weight: 800;
+  color: $color-bath;
+  margin-right: 4px;
+}
+
+// お風呂タブ
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin: $spacing-md 0;
+}
+
+.recipe-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.recipe-card {
+  background: $color-surface;
+  border-radius: $radius-md;
+  box-shadow: 0 1px 6px rgba($color-primary, 0.08);
+  overflow: hidden;
+
+  &__body {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: $spacing-md;
+    text-align: left;
+    color: $color-text;
+
+    &:hover {
+      background: $color-primary-soft;
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    flex-wrap: wrap;
+  }
+
+  &__name {
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
+  &__goal {
+    font-size: $font-size-xs;
+    font-weight: 700;
+    color: $color-primary-ink;
+    background: $color-primary-soft;
+    border-radius: 999px;
+    padding: 2px 10px;
+  }
+
+  &__spec {
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+  }
+
+  &__extra,
+  &__stats {
+    font-size: $font-size-xs;
+    color: $color-text-muted;
+  }
+
+  &__use {
+    display: block;
+    width: calc(100% - #{$spacing-md * 2});
+    margin: 0 $spacing-md $spacing-md;
+  }
+}
+
+.additive-form {
+  margin-bottom: $spacing-md;
+
+  .field {
+    margin-bottom: $spacing-sm;
+  }
+
+  &__row {
+    display: flex;
+    gap: $spacing-sm;
+
+    .select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .btn {
+      flex-shrink: 0;
+    }
+  }
+}
+
+.select {
+  min-height: 44px;
+  padding: 8px $spacing-md;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  background: $color-surface;
+  font-size: $font-size-base;
+  color: $color-text;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin-bottom: $spacing-md;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: $font-size-sm;
+  font-weight: 700;
+  color: $color-primary-ink;
+  background: $color-surface;
+  border: 1px solid $color-border;
+
+  &.is-active {
+    background: $color-primary;
+    border-color: $color-primary;
+    color: #fff;
+  }
+}
+
+.knowledge-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.knowledge-card {
+  background: $color-surface;
+  border-radius: $radius-md;
+  box-shadow: 0 1px 6px rgba($color-primary, 0.08);
+
+  &__summary {
+    display: flex;
+    align-items: flex-start;
+    gap: $spacing-md;
+    padding: $spacing-md;
+    cursor: pointer;
+    list-style: none;
+    min-height: 44px;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: $radius-sm;
+    background: $color-bath-soft;
+    color: $color-bath;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  &__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__title {
+    font-weight: 800;
+  }
+
+  &__text {
+    font-size: $font-size-sm;
+    color: $color-text-muted;
+    line-height: 1.7;
+  }
+
+  &__points {
+    margin: 0 $spacing-md $spacing-md;
+    padding: $spacing-sm $spacing-md $spacing-sm 28px;
+    background: $color-surface-2;
+    border-radius: $radius-sm;
+    list-style: disc;
+    font-size: $font-size-sm;
+    line-height: 1.8;
+  }
+}
+
+// モーダルの2列
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $spacing-sm;
+}
+
+.field__btn {
+  margin-top: $spacing-sm;
+}
+
+.modal input[type='time'] {
+  width: 100%;
+}
+
+#btn-recipe-reroll {
+  margin-bottom: $spacing-md;
+}

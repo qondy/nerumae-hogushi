@@ -15,7 +15,7 @@
   <meta name="theme-color" content="#3b4b8c">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>寝る前夜ほぐし</title>
-  <meta name="description" content="寝る前の体のメンテナンスを毎晩続けるアプリ。ストレッチ・ボディーボードなど自分のメンテ項目をタイマーつきでチェックし、就寝時刻から逆算した快眠じゅんびで、ぐっすり眠れる夜をととのえます。連続日数・カレンダー・翌朝のふりかえりつき。">
+  <meta name="description" content="寝る前の体のメンテナンスを毎晩続けるアプリ。ストレッチ・ボディーボードなど自分のメンテ項目をタイマーつきでチェックし、就寝時刻から逆算した快眠じゅんびで、ぐっすり眠れる夜をととのえます。お風呂の記録・湯のレシピ・入浴剤の豆知識、連続日数・カレンダー・翌朝のふりかえりつき。">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -67,6 +67,7 @@
     <div class="tabs-bar">
       <div class="tabs" role="tablist">
         <button type="button" class="tabs__btn is-active" role="tab" data-tab="tonight" aria-selected="true">今夜</button>
+        <button type="button" class="tabs__btn" role="tab" data-tab="bath" aria-selected="false">お風呂</button>
         <button type="button" class="tabs__btn" role="tab" data-tab="log" aria-selected="false">きろく</button>
         <button type="button" class="tabs__btn" role="tab" data-tab="items" aria-selected="false">項目</button>
       </div>
@@ -128,6 +129,13 @@
 
         <div class="section">
           <div class="section__head">
+            <h2 class="section__title section__title--lg">今夜のお風呂</h2>
+          </div>
+          <div id="bath-card" class="bath-card"></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
             <h2 class="section__title section__title--lg">快眠じゅんび</h2>
             <p class="section__desc">就寝時刻から逆算した、やっておきたいことの目安です。</p>
           </div>
@@ -160,6 +168,7 @@
           <div class="calendar-legend">
             <span><i class="calendar-legend__dot is-complete"></i>メンテ完了</span>
             <span><i class="calendar-legend__dot is-partial"></i>一部できた</span>
+            <span><b class="calendar-legend__bath">湯</b>お風呂</span>
           </div>
           <p class="section__desc">日付をタップすると、その夜の記録を見直し・修正できます。</p>
         </div>
@@ -170,6 +179,57 @@
             <p class="section__desc">翌朝のふりかえりから、メンテを完了した夜とそうでない夜の平均をくらべます。</p>
           </div>
           <div id="effect-box" class="effect-box"></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title">お風呂と眠りの関係</h2>
+            <p class="section__desc">お風呂に入った夜と入らなかった夜の、翌朝の評価の平均をくらべます。</p>
+          </div>
+          <div id="bath-effect-box" class="effect-box"></div>
+        </div>
+      </section>
+
+      <!-- お風呂 -->
+      <section class="panel hidden" data-panel="bath">
+        <div class="section">
+          <div class="section__head section__head--row">
+            <h2 class="section__title">湯のレシピ</h2>
+          </div>
+          <p class="section__desc">入浴剤・湯温・時間・目的・お供を組み合わせて名前をつけておくと、お風呂の記録がワンタップで入り、レシピごとの眠りの評価も見られます。</p>
+          <div class="btn-row">
+            <button type="button" id="btn-recipe-new" class="btn btn--primary btn--sm">＋ レシピを組む</button>
+            <button type="button" id="btn-recipe-random" class="btn btn--ghost btn--sm">おまかせで組む</button>
+          </div>
+          <div id="recipe-list" class="recipe-list"></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title">お気に入りの入浴剤</h2>
+            <p class="section__desc">登録すると、お風呂の記録やレシピで候補に出ます。</p>
+          </div>
+          <form id="additive-form" class="additive-form card-surface" novalidate>
+            <div class="field">
+              <label class="field__label" for="input-additive-name">名前</label>
+              <input type="text" id="input-additive-name" maxlength="40" autocomplete="off" placeholder="例：炭酸の入浴剤" required />
+            </div>
+            <div class="additive-form__row">
+              <select id="input-additive-category" class="select" aria-label="カテゴリ">
+                <option value="">カテゴリなし</option>
+              </select>
+              <button type="submit" id="btn-additive-add" class="btn btn--primary">追加</button>
+            </div>
+          </form>
+          <div id="additive-list" class="edit-list"></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title">入浴剤選びの豆知識</h2>
+          </div>
+          <div id="knowledge-filter" class="chip-row" role="tablist" aria-label="豆知識のカテゴリ"></div>
+          <div id="knowledge-list" class="knowledge-list"></div>
         </div>
       </section>
 
@@ -251,6 +311,8 @@
       <div id="night-care-list" class="check-list check-list--compact"></div>
       <h3 class="modal__subtitle">快眠じゅんび</h3>
       <div id="night-prep-list" class="check-list check-list--compact"></div>
+      <h3 class="modal__subtitle">お風呂</h3>
+      <div id="night-bath" class="night-bath"></div>
       <h3 class="modal__subtitle">翌朝のふりかえり</h3>
       <div class="rating">
         <span class="rating__label">寝つき</span>
@@ -267,6 +329,89 @@
       </div>
     </div>
   </div>
+
+  <!-- お風呂の記録 -->
+  <div id="bath-modal-overlay" class="dialog-overlay">
+    <form id="bath-form" class="modal" novalidate>
+      <div class="modal__head">
+        <div class="modal__title" id="bath-modal-title">お風呂を記録</div>
+        <button type="button" id="btn-bath-close" class="modal__close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="field" id="field-bath-recipe">
+        <label class="field__label" for="input-bath-recipe">湯のレシピ<span class="field__hint">選ぶと中身が入ります</span></label>
+        <select id="input-bath-recipe" class="select"></select>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label class="field__label" for="input-bath-time">入った時刻</label>
+          <input type="time" id="input-bath-time" step="300" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="input-bath-min">入浴時間</label>
+          <select id="input-bath-min" class="select"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="input-bath-temp">お湯の温度<span class="field__hint">任意</span></label>
+        <select id="input-bath-temp" class="select"></select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="input-bath-additive">使った入浴剤<span class="field__hint">任意</span></label>
+        <input type="text" id="input-bath-additive" maxlength="40" autocomplete="off" list="additive-datalist" placeholder="例：炭酸の入浴剤" />
+      </div>
+      <div class="modal__actions">
+        <button type="button" id="btn-bath-delete" class="btn btn--ghost is-danger hidden modal__actions-left">記録を消す</button>
+        <button type="button" id="btn-bath-cancel" class="btn btn--ghost">キャンセル</button>
+        <button type="submit" id="btn-bath-submit" class="btn btn--primary">記録する</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 湯のレシピ -->
+  <div id="recipe-modal-overlay" class="dialog-overlay">
+    <form id="recipe-form" class="modal" novalidate>
+      <div class="modal__head">
+        <div class="modal__title" id="recipe-modal-title">レシピを組む</div>
+        <button type="button" id="btn-recipe-close" class="modal__close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="field">
+        <label class="field__label" for="input-recipe-name">レシピの名前</label>
+        <input type="text" id="input-recipe-name" maxlength="24" autocomplete="off" placeholder="例：ぐっすりの湯" required />
+      </div>
+      <div class="field">
+        <label class="field__label" for="input-recipe-goal">目的</label>
+        <select id="input-recipe-goal" class="select"></select>
+        <p class="field__note" id="recipe-goal-tip"></p>
+        <button type="button" id="btn-recipe-preset" class="btn btn--ghost btn--sm field__btn">この目的の目安を入れる</button>
+      </div>
+      <div class="field">
+        <label class="field__label" for="input-recipe-additive">入浴剤<span class="field__hint">任意</span></label>
+        <input type="text" id="input-recipe-additive" maxlength="40" autocomplete="off" list="additive-datalist" placeholder="例：炭酸の入浴剤" />
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label class="field__label" for="input-recipe-temp">湯温</label>
+          <select id="input-recipe-temp" class="select"></select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="input-recipe-min">時間</label>
+          <select id="input-recipe-min" class="select"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="input-recipe-extra">お供<span class="field__hint">任意</span></label>
+        <select id="input-recipe-extra" class="select"></select>
+      </div>
+      <button type="button" id="btn-recipe-reroll" class="btn btn--ghost btn--sm hidden">おまかせで引き直す</button>
+      <div class="modal__actions">
+        <button type="button" id="btn-recipe-delete" class="btn btn--ghost is-danger hidden modal__actions-left">削除</button>
+        <button type="button" id="btn-recipe-cancel" class="btn btn--ghost">キャンセル</button>
+        <button type="submit" id="btn-recipe-submit" class="btn btn--primary">保存する</button>
+      </div>
+    </form>
+  </div>
+
+  <datalist id="additive-datalist"></datalist>
 
   <!-- 就寝時刻 -->
   <div id="bedtime-modal-overlay" class="dialog-overlay">

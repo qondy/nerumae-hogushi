@@ -2,9 +2,12 @@ import {
   collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Item, ItemKind, Night, Settings } from './types';
+import { Additive, Bath, Item, ItemKind, Night, Recipe, Settings } from './types';
 import { DEFAULT_BEDTIME, MAX_TITLE } from './data';
 import { TIME_RE } from './dates';
+import {
+  emptyBath, isGoalKey, MAX_ADDITIVE_NAME, MAX_EXTRA, MAX_RECIPE_NAME, RecipeDraft, TEMP_OPTIONS,
+} from './bath';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -21,6 +24,12 @@ type OnError = (err: Error) => void;
 const userDoc = (uid: string, ...path: string[]) => doc(db, 'users', uid, ...path);
 const itemsCol = (uid: string) => collection(db, 'users', uid, 'items');
 const nightsCol = (uid: string) => collection(db, 'users', uid, 'nights');
+const recipesCol = (uid: string) => collection(db, 'users', uid, 'recipes');
+const additivesCol = (uid: string) => collection(db, 'users', uid, 'additives');
+
+/** 湯温は選択肢の値だけを受け付ける（それ以外は未入力） */
+const temp = (v: unknown): number => (typeof v === 'number' && TEMP_OPTIONS.includes(v) ? v : 0);
+const oneLine = (v: unknown, max: number): string => str(v).replace(/[\r\n]+/g, ' ').trim().slice(0, max);
 
 // ============================================================
 // 設定
@@ -116,7 +125,7 @@ export async function addItems(uid: string, inputs: ItemInput[], startOrder: num
 // 夜の記録
 // ============================================================
 export function emptyNight(key: string): Night {
-  return { key, done: {}, complete: false, careDone: 0, careTotal: 0, onset: 0, wake: 0 };
+  return { key, done: {}, complete: false, careDone: 0, careTotal: 0, onset: 0, wake: 0, bath: emptyBath() };
 }
 
 export function subscribeNights(uid: string, onData: (nights: Night[]) => void, onError: OnError): () => void {
@@ -139,6 +148,7 @@ export function subscribeNights(uid: string, onData: (nights: Night[]) => void, 
         careTotal: int(o.careTotal, 0, 999),
         onset: int(o.onset, 0, 5),
         wake: int(o.wake, 0, 5),
+        bath: cleanBath(o.bath),
       });
     });
     nights.sort((a, b) => (a.key < b.key ? -1 : 1));
@@ -157,6 +167,97 @@ export function saveNight(uid: string, n: Night): Promise<void> {
     careTotal: int(n.careTotal, 0, 999),
     onset: int(n.onset, 0, 5),
     wake: int(n.wake, 0, 5),
+    bath: cleanBath(n.bath),
     updatedAt: serverTimestamp(),
   });
+}
+
+/** 読み書きの両方で使う、お風呂の記録の正規化 */
+function cleanBath(v: unknown): Bath {
+  if (!v || typeof v !== 'object') return emptyBath();
+  const o = v as Record<string, unknown>;
+  if (o.took !== true) return emptyBath();
+  const time = str(o.time);
+  const recipeId = str(o.recipeId);
+  return {
+    took: true,
+    time: TIME_RE.test(time) ? time : '',
+    temp: temp(o.temp),
+    min: int(o.min, 0, 180),
+    additive: oneLine(o.additive, MAX_ADDITIVE_NAME),
+    recipeId: ID_RE.test(recipeId) ? recipeId : '',
+  };
+}
+
+// ============================================================
+// 湯のレシピ
+// ============================================================
+function cleanRecipe(r: RecipeDraft): RecipeDraft {
+  return {
+    name: oneLine(r.name, MAX_RECIPE_NAME),
+    additive: oneLine(r.additive, MAX_ADDITIVE_NAME),
+    temp: temp(r.temp),
+    min: int(r.min, 0, 180),
+    goal: isGoalKey(r.goal) ? r.goal : 'sleep',
+    extra: oneLine(r.extra, MAX_EXTRA),
+  };
+}
+
+export function subscribeRecipes(uid: string, onData: (list: Recipe[]) => void, onError: OnError): () => void {
+  return onSnapshot(recipesCol(uid), (snap) => {
+    const list: Recipe[] = [];
+    snap.forEach((d) => {
+      const o = d.data();
+      const r = cleanRecipe({
+        name: str(o.name), additive: str(o.additive), temp: o.temp as number, min: o.min as number,
+        goal: o.goal as Recipe['goal'], extra: str(o.extra),
+      });
+      list.push({ id: d.id, ...r, name: r.name || '（名前なし）', createdAt: millis(o.createdAt) });
+    });
+    list.sort((a, b) => a.createdAt - b.createdAt);
+    onData(list);
+  }, onError);
+}
+
+export async function createRecipe(uid: string, r: RecipeDraft): Promise<void> {
+  const clean = cleanRecipe(r);
+  if (!clean.name) throw new Error('empty name');
+  await addDoc(recipesCol(uid), { ...clean, createdAt: serverTimestamp() });
+}
+
+export function updateRecipe(uid: string, id: string, r: RecipeDraft): Promise<void> {
+  const clean = cleanRecipe(r);
+  if (!clean.name) return Promise.reject(new Error('empty name'));
+  return updateDoc(doc(recipesCol(uid), id), { ...clean });
+}
+
+export function deleteRecipe(uid: string, id: string): Promise<void> {
+  return deleteDoc(doc(recipesCol(uid), id));
+}
+
+// ============================================================
+// お気に入りの入浴剤
+// ============================================================
+export function subscribeAdditives(uid: string, onData: (list: Additive[]) => void, onError: OnError): () => void {
+  return onSnapshot(additivesCol(uid), (snap) => {
+    const list: Additive[] = [];
+    snap.forEach((d) => {
+      const o = d.data();
+      const name = oneLine(o.name, MAX_ADDITIVE_NAME);
+      if (!name) return;
+      list.push({ id: d.id, name, category: oneLine(o.category, 20), createdAt: millis(o.createdAt) });
+    });
+    list.sort((a, b) => a.createdAt - b.createdAt);
+    onData(list);
+  }, onError);
+}
+
+export async function createAdditive(uid: string, name: string, category: string): Promise<void> {
+  const clean = oneLine(name, MAX_ADDITIVE_NAME);
+  if (!clean) throw new Error('empty name');
+  await addDoc(additivesCol(uid), { name: clean, category: oneLine(category, 20), createdAt: serverTimestamp() });
+}
+
+export function deleteAdditive(uid: string, id: string): Promise<void> {
+  return deleteDoc(doc(additivesCol(uid), id));
 }

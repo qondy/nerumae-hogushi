@@ -21,7 +21,6 @@ export const CARE_TEMPLATE: { title: string; seconds: number }[] = [
 /** 「おすすめを入れる」で追加する快眠じゅんび */
 export const PREP_TEMPLATE: { title: string; offsetMin: number }[] = [
   { title: 'コーヒー・緑茶などのカフェインはここまで', offsetMin: 360 },
-  { title: 'お風呂に入る（ぬるめのお湯）', offsetMin: 90 },
   { title: '明日の服と持ち物を用意する', offsetMin: 60 },
   { title: '部屋の明かりを暗めにする', offsetMin: 60 },
   { title: '歯みがきを済ませる', offsetMin: 30 },
@@ -53,8 +52,9 @@ export const TIPS: string[] = [
   '翌朝のふりかえりを続けると、自分にとって効いている習慣が見えてきます。',
 ];
 
-/** 経験値：メンテ完了の夜 10、翌朝のふりかえり 2 */
+/** 経験値：メンテ完了の夜 10、お風呂 3、翌朝のふりかえり 2 */
 export const XP_COMPLETE = 10;
+export const XP_BATH = 3;
 export const XP_REVIEW = 2;
 
 export const RANKS: RankDef[] = [

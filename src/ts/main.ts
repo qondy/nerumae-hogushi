@@ -1,13 +1,14 @@
 import { User } from 'firebase/auth';
 import { onAuthChange, loginWithGoogle, logout } from './auth';
-import { showToast, openOverlay, closeOverlay, textEl } from './ui';
+import { showToast, openOverlay, closeOverlay, textEl, iconEl } from './ui';
 import { submitFeedback } from './feedback';
 import {
   subscribeSettings, subscribeItems, subscribeNights, saveSettings, createItem, updateItem, deleteItem,
   saveOrder, addItems, saveNight, emptyNight, ItemInput,
+  subscribeRecipes, createRecipe, updateRecipe, deleteRecipe, subscribeAdditives, createAdditive, deleteAdditive,
 } from './store';
 import {
-  careItems, prepItems, withTotals, streakOf, bestStreakOf, xpOf, effectOf, dailyIndex,
+  careItems, prepItems, withTotals, streakOf, bestStreakOf, xpOf, effectOf, dailyIndex, recipeStatsOf, EffectStats,
 } from './calc';
 import {
   nightKey, addDays, nightLabel, shortLabel, bedtimeOf, clock, durationText, mmss, secondsText, offsetText,
@@ -17,7 +18,12 @@ import {
   SECONDS_OPTIONS, OFFSET_OPTIONS, CARE_TEMPLATE, PREP_TEMPLATE, TIPS, RANKS, ONSET_LABELS, WAKE_LABELS,
   MAX_ITEMS_PER_KIND, DEFAULT_BEDTIME,
 } from './data';
-import { Item, ItemKind, Night, Settings } from './types';
+import { Additive, Bath, Item, ItemKind, Night, Recipe, Settings } from './types';
+import {
+  BATH_OFFSET_MIN, TEMP_OPTIONS, MIN_OPTIONS, GOALS, EXTRAS, ADDITIVE_CATEGORIES, MAX_RECIPES, MAX_ADDITIVES,
+  emptyBath, tempText, bathSummary, goalOf, isGoalKey, randomRecipe, RecipeDraft,
+} from './bath';
+import { KNOWLEDGE_CATEGORIES, KNOWLEDGE_ENTRIES } from './knowledge';
 import { initClickTracking, track } from './analytics';
 import { rankOf, renderRankCard, announceRankUp, celebrate, showPopup } from './wakuwaku';
 
@@ -59,12 +65,38 @@ const feedbackOverlay = $('feedback-modal-overlay');
 const inputFeedbackMessage = $<HTMLTextAreaElement>('input-feedback-message');
 const btnFeedbackSend = $<HTMLButtonElement>('btn-feedback-send');
 
-const OVERLAYS = [itemOverlay, nightOverlay, bedtimeOverlay, feedbackOverlay];
+const bathOverlay = $('bath-modal-overlay');
+const bathForm = $<HTMLFormElement>('bath-form');
+const inputBathRecipe = $<HTMLSelectElement>('input-bath-recipe');
+const inputBathTime = $<HTMLInputElement>('input-bath-time');
+const inputBathMin = $<HTMLSelectElement>('input-bath-min');
+const inputBathTemp = $<HTMLSelectElement>('input-bath-temp');
+const inputBathAdditive = $<HTMLInputElement>('input-bath-additive');
+const btnBathSubmit = $<HTMLButtonElement>('btn-bath-submit');
+const btnBathDelete = $<HTMLButtonElement>('btn-bath-delete');
+
+const recipeOverlay = $('recipe-modal-overlay');
+const recipeForm = $<HTMLFormElement>('recipe-form');
+const inputRecipeName = $<HTMLInputElement>('input-recipe-name');
+const inputRecipeGoal = $<HTMLSelectElement>('input-recipe-goal');
+const inputRecipeAdditive = $<HTMLInputElement>('input-recipe-additive');
+const inputRecipeTemp = $<HTMLSelectElement>('input-recipe-temp');
+const inputRecipeMin = $<HTMLSelectElement>('input-recipe-min');
+const inputRecipeExtra = $<HTMLSelectElement>('input-recipe-extra');
+const btnRecipeSubmit = $<HTMLButtonElement>('btn-recipe-submit');
+const btnRecipeDelete = $<HTMLButtonElement>('btn-recipe-delete');
+const btnRecipeReroll = $<HTMLButtonElement>('btn-recipe-reroll');
+
+const additiveForm = $<HTMLFormElement>('additive-form');
+const inputAdditiveName = $<HTMLInputElement>('input-additive-name');
+const inputAdditiveCategory = $<HTMLSelectElement>('input-additive-category');
+
+const OVERLAYS = [itemOverlay, nightOverlay, bedtimeOverlay, feedbackOverlay, bathOverlay, recipeOverlay];
 
 // ============================================================
 // State
 // ============================================================
-type View = 'tonight' | 'log' | 'items';
+type View = 'tonight' | 'bath' | 'log' | 'items';
 
 interface Timer {
   itemId: string;
@@ -78,7 +110,9 @@ const state = {
   settings: { bedtime: DEFAULT_BEDTIME } as Settings,
   items: [] as Item[],
   nights: new Map<string, Night>(),
-  loaded: { settings: false, items: false, nights: false },
+  recipes: [] as Recipe[],
+  additives: [] as Additive[],
+  loaded: { settings: false, items: false, nights: false, recipes: false, additives: false },
   view: 'tonight' as View,
   month: monthKey(nightKey()),
   tonight: nightKey(),
@@ -86,13 +120,16 @@ const state = {
   editKind: 'care' as ItemKind,
   editId: null as string | null,
   nightModalKey: null as string | null,
+  bathKey: null as string | null,
+  recipeEditId: null as string | null,
+  knowledgeCat: '' as string,
   timer: null as Timer | null,
   pending: new Set<string>(),
   confirmAction: null as null | (() => Promise<void>),
   unsubscribers: [] as (() => void)[],
 };
 
-const isLoaded = (): boolean => state.loaded.settings && state.loaded.items && state.loaded.nights;
+const isLoaded = (): boolean => Object.values(state.loaded).every(Boolean);
 const nightOf = (key: string): Night => state.nights.get(key) ?? emptyNight(key);
 
 // ============================================================
@@ -403,7 +440,7 @@ function renderReview(): void {
   const show = hasHistory && careItems(state.items).length > 0 && !n.onset && !n.wake && !isReviewDismissed(last);
   card.classList.toggle('hidden', !show);
   if (!show) return;
-  $('review-sub').textContent = `${nightLabel(last)}　${n.complete ? 'メンテ完了の夜' : n.careDone ? `メンテ ${n.careDone}/${n.careTotal}` : 'メンテなしの夜'}`;
+  $('review-sub').textContent = `${nightLabel(last)}　${n.complete ? 'メンテ完了の夜' : n.careDone ? `メンテ ${n.careDone}/${n.careTotal}` : 'メンテなしの夜'}${n.bath.took ? '・お風呂あり' : ''}`;
   const d = state.reviewDraft;
   renderStars($('review-onset'), d.onset, ONSET_LABELS, (v) => { d.onset = d.onset === v ? 0 : v; renderReview(); });
   renderStars($('review-wake'), d.wake, WAKE_LABELS, (v) => { d.wake = d.wake === v ? 0 : v; renderReview(); });
@@ -460,6 +497,7 @@ function renderTonight(): void {
     })));
   }
 
+  renderBathCard();
   $('tip-text').textContent = TIPS[dailyIndex(key, TIPS.length)];
 }
 
@@ -473,7 +511,7 @@ function renderLog(): void {
   $('stat-best').textContent = String(bestStreakOf(nights));
 
   const rank = rankOf(xpOf(nights), RANKS);
-  renderRankCard($('rank-card'), rank, 'メンテ完了の夜 +10・翌朝のふりかえり +2');
+  renderRankCard($('rank-card'), rank, 'メンテ完了の夜 +10・お風呂 +3・翌朝のふりかえり +2');
   announceRankUp('nerumae-hogushi-rank', rank, isLoaded(), 'コツコツ続けた夜のメンテで、ランクが上がりました。');
 
   $('month-title').textContent = monthLabel(state.month);
@@ -495,17 +533,27 @@ function renderLog(): void {
     b.className = cls.join(' ');
     b.textContent = String(Number(k.slice(8)));
     if (n && (n.onset || n.wake)) b.appendChild(textEl('span', 'calendar__mark', '★'));
+    if (n?.bath.took) b.appendChild(textEl('span', 'calendar__bath', '湯'));
     b.disabled = k > state.tonight;
-    b.setAttribute('aria-label', `${shortLabel(k)}${n?.complete ? ' メンテ完了' : any ? ' 一部できた' : ''}`);
+    b.setAttribute('aria-label', `${shortLabel(k)}${n?.complete ? ' メンテ完了' : any ? ' 一部できた' : ''}${n?.bath.took ? ' お風呂あり' : ''}`);
     b.addEventListener('click', () => openNightModal(k));
     cal.appendChild(b);
   }
 
-  const e = effectOf(nights);
-  const box = $('effect-box');
+  renderEffect($('effect-box'), effectOf(nights), ['メンテした夜', 'しなかった夜'],
+    '翌朝のふりかえりがたまると、ここに比較が出ます。\n（メンテ完了の夜と、そうでない夜の評価が1夜ずつ以上必要です）',
+    (e) => `評価のある夜：メンテ完了 ${e.withCount}夜／それ以外 ${e.withoutCount}夜`);
+  const thisMonth = monthKey(state.tonight);
+  const monthBaths = nights.filter((n) => n.bath.took && monthKey(n.key) === thisMonth).length;
+  renderEffect($('bath-effect-box'), effectOf(nights, (n) => n.bath.took), ['お風呂に入った夜', '入らなかった夜'],
+    `今月のお風呂：${monthBaths}回\n翌朝のふりかえりがたまると、ここに比較が出ます。\n（お風呂に入った夜と入らなかった夜の評価が1夜ずつ以上必要です）`,
+    (e) => `今月のお風呂：${monthBaths}回／評価のある夜：入った ${e.withCount}夜・入らなかった ${e.withoutCount}夜`);
+}
+
+function renderEffect(box: HTMLElement, e: EffectStats, labels: [string, string], emptyText: string, note: (e: EffectStats) => string): void {
   box.replaceChildren();
   if (!e.withCount || !e.withoutCount) {
-    box.appendChild(emptyState('翌朝のふりかえりがたまると、ここに比較が出ます。\n（メンテ完了の夜と、そうでない夜の評価が1夜ずつ以上必要です）'));
+    box.appendChild(emptyState(emptyText));
     return;
   }
   const rows: [string, number, number][] = [['寝つき', e.withOnset, e.withoutOnset], ['目覚め', e.withWake, e.withoutWake]];
@@ -513,11 +561,11 @@ function renderLog(): void {
     const g = document.createElement('div');
     g.className = 'effect-group';
     g.appendChild(textEl('div', 'effect-group__label', label));
-    g.appendChild(effectBar('メンテした夜', w, true));
-    g.appendChild(effectBar('しなかった夜', wo, false));
+    g.appendChild(effectBar(labels[0], w, true));
+    g.appendChild(effectBar(labels[1], wo, false));
     box.appendChild(g);
   }
-  box.appendChild(textEl('p', 'effect-box__note', `評価のある夜：メンテ完了 ${e.withCount}夜／それ以外 ${e.withoutCount}夜`));
+  box.appendChild(textEl('p', 'effect-box__note', note(e)));
 }
 
 function effectBar(label: string, value: number, primary: boolean): HTMLElement {
@@ -626,9 +674,11 @@ function renderAll(): void {
   panels.forEach((p) => p.classList.toggle('hidden', !ready || p.dataset.panel !== state.view));
   if (!ready) return;
   if (state.view === 'tonight') renderTonight();
+  if (state.view === 'bath') renderBathPanel();
   if (state.view === 'log') renderLog();
   if (state.view === 'items') renderItems();
   if (state.nightModalKey) renderNightModal();
+  renderAdditiveDatalist();
 }
 
 // ============================================================
@@ -811,6 +861,15 @@ function renderNightModal(): void {
   const prep = prepItems(state.items);
   if (prep.length) prep.forEach((i) => prepBox.appendChild(checkRow(i, { key, withTimer: false })));
   else prepBox.appendChild(textEl('p', 'modal__note', '快眠じゅんびの項目がありません'));
+  const bathBox = $('night-bath');
+  bathBox.replaceChildren();
+  bathBox.appendChild(textEl('span', 'night-bath__text', n.bath.took ? `入った　${bathSummary(n.bath)}` : '記録なし'));
+  const bb = document.createElement('button');
+  bb.type = 'button';
+  bb.className = 'btn btn--ghost btn--sm';
+  bb.textContent = n.bath.took ? '編集' : '記録する';
+  bb.addEventListener('click', () => openBathModal(key));
+  bathBox.appendChild(bb);
   renderStars($('night-onset'), n.onset, ONSET_LABELS, (v) => setRating(key, 'onset', v));
   renderStars($('night-wake'), n.wake, WAKE_LABELS, (v) => setRating(key, 'wake', v));
   $<HTMLButtonElement>('btn-night-clear').disabled = !state.nights.has(key);
@@ -821,7 +880,7 @@ $('btn-night-done').addEventListener('click', closeNightModal);
 $('btn-night-clear').addEventListener('click', () => {
   const key = state.nightModalKey;
   if (!key) return;
-  askConfirm('この夜の記録を消しますか？', `${nightLabel(key)}のチェックとふりかえりをすべて消します。元に戻せません。`, '消す', async () => {
+  askConfirm('この夜の記録を消しますか？', `${nightLabel(key)}のチェック・お風呂・ふりかえりをすべて消します。元に戻せません。`, '消す', async () => {
     const before = nightOf(key);
     const ok = await run(`night-clear-${key}`, () => writeNight(emptyNight(key)), '消せませんでした。通信状況を確認してください');
     if (ok) showToast('記録を消しました');
@@ -834,6 +893,438 @@ $('btn-next-month').addEventListener('click', () => {
   const next = shiftMonth(state.month, 1);
   if (next <= monthKey(state.tonight)) { state.month = next; renderLog(); }
 });
+
+// ============================================================
+// お風呂（今夜のカード・記録モーダル）
+// ============================================================
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+/** input[type=time] 用の "HH:MM" */
+const hhmm = (d: Date): string => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const recipeOf = (id: string): Recipe | undefined => state.recipes.find((r) => r.id === id);
+
+function writeBath(key: string, bath: Bath, successMessage: string): Promise<boolean> {
+  const before = nightOf(key);
+  const next: Night = { ...withTotals(before, state.items), bath };
+  return run(`bath-${key}`, async () => {
+    await writeNight(next);
+    track(bath.took ? 'bath_save' : 'bath_clear');
+    showToast(successMessage);
+  }, SAVE_ERROR).then((ok) => {
+    if (!ok) { state.nights.set(key, before); renderAll(); }
+    return ok;
+  });
+}
+
+/** レシピの中身で、いまの時刻に入ったことにしてすぐ記録する */
+function quickBath(key: string, r: Recipe): void {
+  const time = key === state.tonight ? hhmm(new Date()) : '';
+  void writeBath(key, {
+    took: true, time, temp: r.temp, min: r.min, additive: r.additive, recipeId: r.id,
+  }, `「${r.name}」でお風呂を記録しました`);
+}
+
+function renderBathCard(): void {
+  const box = $('bath-card');
+  box.replaceChildren();
+  const key = state.tonight;
+  const b = nightOf(key).bath;
+  const busy = state.pending.has(`bath-${key}`);
+  box.classList.toggle('is-done', b.took);
+
+  if (b.took) {
+    const head = document.createElement('div');
+    head.className = 'bath-card__head';
+    const mark = document.createElement('span');
+    mark.className = 'bath-card__check';
+    mark.appendChild(svgIcon(ICON_CHECK, 18));
+    head.appendChild(mark);
+    const body = document.createElement('div');
+    body.className = 'bath-card__body';
+    body.appendChild(textEl('div', 'bath-card__title', 'お風呂 済み'));
+    const summary = bathSummary(b);
+    if (summary) body.appendChild(textEl('div', 'bath-card__text', summary));
+    const r = recipeOf(b.recipeId);
+    if (r) body.appendChild(textEl('div', 'bath-card__recipe', `レシピ：${r.name}`));
+    head.appendChild(body);
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'btn btn--ghost btn--sm';
+    edit.textContent = '編集';
+    edit.disabled = busy;
+    edit.addEventListener('click', () => openBathModal(key));
+    head.appendChild(edit);
+    box.appendChild(head);
+    return;
+  }
+
+  const bed = bedtimeOf(key, state.settings.bedtime);
+  const target = new Date(bed.getTime() - BATH_OFFSET_MIN * 60000);
+  const diffMin = (target.getTime() - Date.now()) / 60000;
+  const guide = document.createElement('div');
+  guide.className = 'bath-card__guide';
+  guide.appendChild(textEl('span', 'bath-card__text',
+    `目安は就寝の${BATH_OFFSET_MIN}分前（${clock(target)}）ごろ。ぬるめ（38〜40℃）で15分ほど。`));
+  let cls = 'is-later';
+  let text = `あと${durationText(diffMin)}`;
+  if (diffMin <= -BATH_OFFSET_MIN) { cls = 'is-done'; text = '今夜はなしでもOK'; }
+  else if (diffMin <= 0) { cls = 'is-now'; text = 'いまの時間'; }
+  else if (diffMin <= 30) { cls = 'is-soon'; text = 'そろそろ'; }
+  guide.appendChild(textEl('span', `status-chip ${cls}`, text));
+  box.appendChild(guide);
+
+  const actions = document.createElement('div');
+  actions.className = 'bath-card__actions';
+  const main = document.createElement('button');
+  main.type = 'button';
+  main.className = 'btn btn--primary';
+  main.textContent = 'お風呂に入った';
+  main.disabled = busy;
+  main.addEventListener('click', () => openBathModal(key));
+  actions.appendChild(main);
+  for (const r of state.recipes.slice(0, 3)) {
+    const qb = document.createElement('button');
+    qb.type = 'button';
+    qb.className = 'btn btn--ghost btn--sm bath-card__quick';
+    qb.textContent = `「${r.name}」で入った`;
+    qb.disabled = busy;
+    qb.addEventListener('click', () => quickBath(key, r));
+    actions.appendChild(qb);
+  }
+  box.appendChild(actions);
+}
+
+function fillTextSelect(sel: HTMLSelectElement, options: [string, string][], selected: string): void {
+  sel.replaceChildren();
+  for (const [value, label] of options) {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = label;
+    o.selected = value === selected;
+    sel.appendChild(o);
+  }
+}
+
+function fillBathFields(temp: number, min: number, additive: string): void {
+  fillSelect(inputBathTemp, TEMP_OPTIONS, (v) => (v ? tempText(v) : '記録しない'), temp);
+  fillSelect(inputBathMin, MIN_OPTIONS, (v) => `${v}分`, min || 15);
+  inputBathAdditive.value = additive;
+}
+
+function openBathModal(key: string): void {
+  state.bathKey = key;
+  const b = nightOf(key).bath;
+  $('bath-modal-title').textContent = key === state.tonight ? '今夜のお風呂' : `${nightLabel(key)}のお風呂`;
+  $('field-bath-recipe').classList.toggle('hidden', !state.recipes.length);
+  fillTextSelect(inputBathRecipe, [['', 'レシピを使わない'], ...state.recipes.map((r): [string, string] => [r.id, r.name])],
+    b.took && recipeOf(b.recipeId) ? b.recipeId : '');
+  if (b.took) {
+    inputBathTime.value = b.time;
+    fillBathFields(b.temp, b.min, b.additive);
+  } else {
+    const bed = bedtimeOf(key, state.settings.bedtime);
+    inputBathTime.value = key === state.tonight ? hhmm(new Date()) : hhmm(new Date(bed.getTime() - BATH_OFFSET_MIN * 60000));
+    fillBathFields(0, 15, '');
+  }
+  btnBathDelete.classList.toggle('hidden', !b.took);
+  openOverlay(bathOverlay);
+}
+
+inputBathRecipe.addEventListener('change', () => {
+  const r = recipeOf(inputBathRecipe.value);
+  if (r) fillBathFields(r.temp, r.min, r.additive);
+});
+
+bathForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const key = state.bathKey;
+  if (!key || btnBathSubmit.disabled) return;
+  const time = inputBathTime.value;
+  if (time && !TIME_RE.test(time)) { showToast('時刻を選び直してください'); return; }
+  const recipeId = recipeOf(inputBathRecipe.value) ? inputBathRecipe.value : '';
+  const bath: Bath = {
+    took: true,
+    time,
+    temp: Number(inputBathTemp.value) || 0,
+    min: Number(inputBathMin.value) || 0,
+    additive: inputBathAdditive.value.trim(),
+    recipeId,
+  };
+  btnBathSubmit.disabled = true;
+  void writeBath(key, bath, 'お風呂を記録しました').then((ok) => {
+    btnBathSubmit.disabled = false;
+    if (ok) closeOverlay(bathOverlay);
+  });
+});
+
+btnBathDelete.addEventListener('click', () => {
+  const key = state.bathKey;
+  if (!key) return;
+  askConfirm('お風呂の記録を消しますか？', `${nightLabel(key)}のお風呂の記録を消します。`, '消す', async () => {
+    const ok = await writeBath(key, emptyBath(), 'お風呂の記録を消しました');
+    if (ok) closeOverlay(bathOverlay);
+  });
+});
+$('btn-bath-close').addEventListener('click', () => closeOverlay(bathOverlay));
+$('btn-bath-cancel').addEventListener('click', () => closeOverlay(bathOverlay));
+
+/** 入浴剤の入力候補：お気に入り＋これまでに使ったもの */
+function renderAdditiveDatalist(): void {
+  const names = new Set(state.additives.map((a) => a.name));
+  const nights = Array.from(state.nights.values()).sort((a, b) => (a.key < b.key ? 1 : -1));
+  for (const n of nights) {
+    if (names.size >= 40) break;
+    if (n.bath.additive) names.add(n.bath.additive);
+  }
+  for (const r of state.recipes) if (r.additive && names.size < 50) names.add(r.additive);
+  const list = $('additive-datalist');
+  const current = Array.from(list.children).map((o) => (o as HTMLOptionElement).value).join('\n');
+  const next = Array.from(names);
+  if (current === next.join('\n')) return;
+  list.replaceChildren(...next.map((name) => {
+    const o = document.createElement('option');
+    o.value = name;
+    return o;
+  }));
+}
+
+// ============================================================
+// お風呂タブ：湯のレシピ・お気に入りの入浴剤・豆知識
+// ============================================================
+function renderBathPanel(): void {
+  renderRecipes();
+  renderAdditives();
+  renderKnowledge();
+}
+
+function renderRecipes(): void {
+  const box = $('recipe-list');
+  box.replaceChildren();
+  $<HTMLButtonElement>('btn-recipe-new').disabled = state.recipes.length >= MAX_RECIPES;
+  $<HTMLButtonElement>('btn-recipe-random').disabled = state.recipes.length >= MAX_RECIPES;
+  if (!state.recipes.length) {
+    box.appendChild(emptyState('まだレシピがありません。\n「おまかせで組む」で、ひとつ作ってみましょう。'));
+    return;
+  }
+  const nights = Array.from(state.nights.values());
+  const tonightTook = nightOf(state.tonight).bath.took;
+  for (const r of state.recipes) {
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    const body = document.createElement('button');
+    body.type = 'button';
+    body.className = 'recipe-card__body';
+    body.setAttribute('aria-label', `レシピ「${r.name}」を編集`);
+    const head = document.createElement('span');
+    head.className = 'recipe-card__head';
+    head.appendChild(textEl('span', 'recipe-card__name', r.name));
+    head.appendChild(textEl('span', 'recipe-card__goal', goalOf(r.goal).label));
+    body.appendChild(head);
+    const spec = [tempText(r.temp), r.min ? `${r.min}分` : '', r.additive].filter(Boolean).join('・');
+    if (spec) body.appendChild(textEl('span', 'recipe-card__spec', spec));
+    if (r.extra) body.appendChild(textEl('span', 'recipe-card__extra', `お供：${r.extra}`));
+    const st = recipeStatsOf(r.id, nights);
+    const stats = st.count
+      ? `${st.count}回入った${st.onset ? `・寝つき★${st.onset.toFixed(1)}` : ''}${st.wake ? `・目覚め★${st.wake.toFixed(1)}` : ''}`
+      : 'まだ入っていません';
+    body.appendChild(textEl('span', 'recipe-card__stats', stats));
+    body.addEventListener('click', () => openRecipeModal(r));
+    card.appendChild(body);
+    const use = document.createElement('button');
+    use.type = 'button';
+    use.className = 'btn btn--ghost btn--sm recipe-card__use';
+    use.textContent = tonightTook ? '今夜は記録済み' : '今夜これで入った';
+    use.disabled = tonightTook || state.pending.has(`bath-${state.tonight}`);
+    use.addEventListener('click', () => quickBath(state.tonight, r));
+    card.appendChild(use);
+    box.appendChild(card);
+  }
+}
+
+function openRecipeModal(r?: Recipe, draft?: RecipeDraft): void {
+  state.recipeEditId = r?.id ?? null;
+  const d: RecipeDraft = r ?? draft ?? { name: '', additive: '', temp: 39, min: 15, goal: 'sleep', extra: '' };
+  $('recipe-modal-title').textContent = r ? 'レシピを編集' : 'レシピを組む';
+  inputRecipeName.value = d.name;
+  fillTextSelect(inputRecipeGoal, GOALS.map((g): [string, string] => [g.key, g.label]), d.goal);
+  inputRecipeAdditive.value = d.additive;
+  fillSelect(inputRecipeTemp, TEMP_OPTIONS, (v) => (v ? tempText(v) : 'きめない'), d.temp);
+  fillSelect(inputRecipeMin, MIN_OPTIONS, (v) => `${v}分`, d.min || 15);
+  const extras = EXTRAS.includes(d.extra) || !d.extra ? EXTRAS : [...EXTRAS, d.extra];
+  fillTextSelect(inputRecipeExtra, [['', 'なし'], ...extras.map((x): [string, string] => [x, x])], d.extra);
+  updateGoalTip();
+  btnRecipeDelete.classList.toggle('hidden', !r);
+  btnRecipeReroll.classList.toggle('hidden', !draft || Boolean(r));
+  openOverlay(recipeOverlay);
+}
+
+function updateGoalTip(): void {
+  $('recipe-goal-tip').textContent = goalOf(inputRecipeGoal.value).tip;
+}
+
+function openRandomRecipe(): void {
+  openRecipeModal(undefined, randomRecipe(state.additives.map((a) => a.name)));
+  track('recipe_random');
+}
+
+inputRecipeGoal.addEventListener('change', updateGoalTip);
+$('btn-recipe-preset').addEventListener('click', () => {
+  const g = goalOf(inputRecipeGoal.value);
+  fillSelect(inputRecipeTemp, TEMP_OPTIONS, (v) => (v ? tempText(v) : 'きめない'), g.temp);
+  fillSelect(inputRecipeMin, MIN_OPTIONS, (v) => `${v}分`, g.min);
+});
+btnRecipeReroll.addEventListener('click', () => {
+  const d = randomRecipe(state.additives.map((a) => a.name));
+  openRecipeModal(undefined, { ...d, name: inputRecipeName.value.trim() || d.name });
+  track('recipe_reroll');
+});
+$('btn-recipe-new').addEventListener('click', () => openRecipeModal());
+$('btn-recipe-random').addEventListener('click', openRandomRecipe);
+$('btn-recipe-close').addEventListener('click', () => closeOverlay(recipeOverlay));
+$('btn-recipe-cancel').addEventListener('click', () => closeOverlay(recipeOverlay));
+
+recipeForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const uid = state.uid;
+  if (!uid || btnRecipeSubmit.disabled) return;
+  const name = inputRecipeName.value.trim();
+  if (!name) { showToast('レシピの名前を入れてください'); inputRecipeName.focus(); return; }
+  const id = state.recipeEditId;
+  if (!id && state.recipes.length >= MAX_RECIPES) { showToast(`レシピは${MAX_RECIPES}件までです`); return; }
+  const goal = isGoalKey(inputRecipeGoal.value) ? inputRecipeGoal.value : 'sleep';
+  const draft: RecipeDraft = {
+    name,
+    additive: inputRecipeAdditive.value.trim(),
+    temp: Number(inputRecipeTemp.value) || 0,
+    min: Number(inputRecipeMin.value) || 0,
+    goal,
+    extra: inputRecipeExtra.value,
+  };
+  btnRecipeSubmit.disabled = true;
+  void run('recipe-save', async () => {
+    if (id) await updateRecipe(uid, id, draft);
+    else {
+      await createRecipe(uid, draft);
+      track('recipe_create', { goal });
+    }
+    closeOverlay(recipeOverlay);
+    showToast(id ? '保存しました' : 'レシピを保存しました');
+  }, SAVE_ERROR).finally(() => { btnRecipeSubmit.disabled = false; });
+});
+
+btnRecipeDelete.addEventListener('click', () => {
+  const uid = state.uid;
+  const r = state.recipeEditId ? recipeOf(state.recipeEditId) : undefined;
+  if (!uid || !r) return;
+  askConfirm('レシピを削除しますか？', `「${r.name}」を削除します。これまでのお風呂の記録は残ります。`, '削除する', async () => {
+    const ok = await run('recipe-delete', () => deleteRecipe(uid, r.id), '削除できませんでした。通信状況を確認してください');
+    if (ok) {
+      closeOverlay(recipeOverlay);
+      track('recipe_delete');
+      showToast('削除しました');
+    }
+  });
+});
+
+function renderAdditives(): void {
+  if (inputAdditiveCategory.options.length <= 1) {
+    for (const c of ADDITIVE_CATEGORIES) {
+      const o = document.createElement('option');
+      o.value = c;
+      o.textContent = c;
+      inputAdditiveCategory.appendChild(o);
+    }
+  }
+  $<HTMLButtonElement>('btn-additive-add').disabled = state.pending.has('additive-add') || state.additives.length >= MAX_ADDITIVES;
+  const box = $('additive-list');
+  box.replaceChildren();
+  if (!state.additives.length) {
+    box.appendChild(emptyState('よく使う入浴剤を登録しておきましょう。'));
+    return;
+  }
+  for (const a of state.additives) {
+    const row = document.createElement('div');
+    row.className = 'edit-row';
+    const body = document.createElement('div');
+    body.className = 'edit-row__body';
+    body.appendChild(textEl('span', 'edit-row__title', a.name));
+    if (a.category) body.appendChild(textEl('span', 'edit-row__meta', a.category));
+    row.appendChild(body);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'icon-btn';
+    del.textContent = '×';
+    del.setAttribute('aria-label', `「${a.name}」を削除`);
+    del.disabled = state.pending.has(`additive-${a.id}`);
+    del.addEventListener('click', () => {
+      const uid = state.uid;
+      if (!uid) return;
+      askConfirm('入浴剤を削除しますか？', `「${a.name}」をお気に入りから外します。`, '削除する', async () => {
+        const ok = await run(`additive-${a.id}`, () => deleteAdditive(uid, a.id), '削除できませんでした。通信状況を確認してください');
+        if (ok) { track('additive_delete'); showToast('削除しました'); }
+      });
+    });
+    row.appendChild(del);
+    box.appendChild(row);
+  }
+}
+
+additiveForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const uid = state.uid;
+  if (!uid) return;
+  const name = inputAdditiveName.value.trim();
+  if (!name) { showToast('入浴剤の名前を入れてください'); inputAdditiveName.focus(); return; }
+  if (state.additives.length >= MAX_ADDITIVES) { showToast(`登録できるのは${MAX_ADDITIVES}件までです`); return; }
+  if (state.additives.some((a) => a.name === name)) { showToast('同じ名前の入浴剤があります'); return; }
+  const category = inputAdditiveCategory.value;
+  void run('additive-add', async () => {
+    await createAdditive(uid, name, category);
+    track('additive_add');
+    inputAdditiveName.value = '';
+    inputAdditiveCategory.value = '';
+    showToast('お気に入りに追加しました');
+  }, SAVE_ERROR);
+});
+
+function renderKnowledge(): void {
+  const filter = $('knowledge-filter');
+  filter.replaceChildren();
+  for (const cat of ['', ...KNOWLEDGE_CATEGORIES]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const on = state.knowledgeCat === cat;
+    b.className = `chip${on ? ' is-active' : ''}`;
+    b.textContent = cat || 'すべて';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(on));
+    b.addEventListener('click', () => {
+      state.knowledgeCat = cat;
+      track('knowledge_filter');
+      renderKnowledge();
+    });
+    filter.appendChild(b);
+  }
+  const list = $('knowledge-list');
+  list.replaceChildren();
+  for (const k of KNOWLEDGE_ENTRIES.filter((x) => !state.knowledgeCat || x.category === state.knowledgeCat)) {
+    const d = document.createElement('details');
+    d.className = 'knowledge-card';
+    const sum = document.createElement('summary');
+    sum.className = 'knowledge-card__summary';
+    sum.appendChild(iconEl(k.emoji, 'knowledge-card__icon')); // 開発者定義の固定SVG
+    const head = document.createElement('span');
+    head.className = 'knowledge-card__head';
+    head.appendChild(textEl('span', 'knowledge-card__title', k.title));
+    head.appendChild(textEl('span', 'knowledge-card__text', k.summary));
+    sum.appendChild(head);
+    d.appendChild(sum);
+    const ul = document.createElement('ul');
+    ul.className = 'knowledge-card__points';
+    k.points.forEach((p) => ul.appendChild(textEl('li', '', p)));
+    d.appendChild(ul);
+    list.appendChild(d);
+  }
+}
 
 // ============================================================
 // Tabs / confirm / feedback / auth
@@ -941,7 +1432,11 @@ onAuthChange((user: User | null) => {
   state.settings = { bedtime: DEFAULT_BEDTIME };
   state.items = [];
   state.nights = new Map();
-  state.loaded = { settings: false, items: false, nights: false };
+  state.recipes = [];
+  state.additives = [];
+  state.loaded = { settings: false, items: false, nights: false, recipes: false, additives: false };
+  state.bathKey = null;
+  state.recipeEditId = null;
   state.view = 'tonight';
   state.tonight = nightKey();
   state.month = monthKey(state.tonight);
@@ -983,5 +1478,7 @@ onAuthChange((user: User | null) => {
       state.loaded.nights = true;
       renderAll();
     }, onError),
+    subscribeRecipes(user.uid, (list) => { state.recipes = list; state.loaded.recipes = true; renderAll(); }, onError),
+    subscribeAdditives(user.uid, (list) => { state.additives = list; state.loaded.additives = true; renderAll(); }, onError),
   );
 });
