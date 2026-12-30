@@ -4,9 +4,11 @@
 @import 'wakuwaku';
 @import 'app';
 @import 'bath';
+@import 'webpush';
 
 :root {
   --waku-accent: #{$color-primary};
+  --webpush-accent: #{$color-primary};
 }
 
 /* iOS Safari: inputへのフォーカス時の自動拡大を防ぐ(16px未満だと発生) */

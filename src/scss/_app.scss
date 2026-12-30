@@ -637,6 +637,17 @@
   margin-bottom: 0;
 }
 
+// 通知の設定（共通部品のカードの枠は外し、ほかの設定カードと同じ見た目にする）
+#push-box .webpush {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.notify-time {
+  margin-top: $spacing-md;
+}
+
 .edit-list {
   display: flex;
   flex-direction: column;

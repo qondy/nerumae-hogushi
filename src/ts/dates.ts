@@ -52,6 +52,13 @@ export function bedtimeOf(key: string, bedtime: string): Date {
   return d;
 }
 
+/** 通知の時刻「22:00」。サーバーの送信は 17:00〜翌3:45 だけなので、その外なら null */
+export function notifyClock(bedtime: string, notifyMin: number): string | null {
+  const m = (minutesOf(bedtime) - notifyMin + 1440) % 1440;
+  if (m > 3 * 60 + 30 && m < 17 * 60) return null;
+  return `${Math.floor(m / 60)}:${pad(m % 60)}`;
+}
+
 export function clock(d: Date): string {
   return `${d.getHours()}:${pad(d.getMinutes())}`;
 }

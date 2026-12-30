@@ -1,6 +1,18 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": ".",
+  "functions": {
+    "api/push-remind.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "push-remind": {
+      "schedule": "*/15 0-3,17-23 * * *",
+      "timezone": "Asia/Tokyo",
+      "function": "api/push-remind"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

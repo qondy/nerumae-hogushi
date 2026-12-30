@@ -3,7 +3,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { Additive, Bath, Item, ItemKind, Night, Recipe, Settings } from './types';
-import { DEFAULT_BEDTIME, MAX_TITLE } from './data';
+import { DEFAULT_BEDTIME, DEFAULT_NOTIFY_MIN, MAX_TITLE, NOTIFY_OPTIONS } from './data';
 import { TIME_RE } from './dates';
 import {
   emptyBath, isGoalKey, MAX_ADDITIVE_NAME, MAX_EXTRA, MAX_RECIPE_NAME, RecipeDraft, TEMP_OPTIONS,
@@ -29,6 +29,7 @@ const additivesCol = (uid: string) => collection(db, 'users', uid, 'additives');
 
 /** 湯温は選択肢の値だけを受け付ける（それ以外は未入力） */
 const temp = (v: unknown): number => (typeof v === 'number' && TEMP_OPTIONS.includes(v) ? v : 0);
+const notifyMin = (v: unknown): number => (typeof v === 'number' && NOTIFY_OPTIONS.includes(v) ? v : DEFAULT_NOTIFY_MIN);
 const oneLine = (v: unknown, max: number): string => str(v).replace(/[\r\n]+/g, ' ').trim().slice(0, max);
 
 // ============================================================
@@ -37,13 +38,16 @@ const oneLine = (v: unknown, max: number): string => str(v).replace(/[\r\n]+/g, 
 export function subscribeSettings(uid: string, onData: (s: Settings) => void, onError: OnError): () => void {
   return onSnapshot(userDoc(uid, 'settings', 'main'), (snap) => {
     const bedtime = snap.exists() ? str(snap.data().bedtime) : '';
-    onData({ bedtime: TIME_RE.test(bedtime) ? bedtime : DEFAULT_BEDTIME });
+    onData({
+      bedtime: TIME_RE.test(bedtime) ? bedtime : DEFAULT_BEDTIME,
+      notifyMin: notifyMin(snap.exists() ? snap.data().notifyMin : null),
+    });
   }, onError);
 }
 
 export function saveSettings(uid: string, s: Settings): Promise<void> {
   if (!TIME_RE.test(s.bedtime)) return Promise.reject(new Error('invalid bedtime'));
-  return setDoc(userDoc(uid, 'settings', 'main'), { bedtime: s.bedtime, updatedAt: serverTimestamp() }, { merge: true });
+  return setDoc(userDoc(uid, 'settings', 'main'), { bedtime: s.bedtime, notifyMin: notifyMin(s.notifyMin), updatedAt: serverTimestamp() }, { merge: true });
 }
 
 // ============================================================
