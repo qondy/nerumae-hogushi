@@ -16,6 +16,8 @@ export interface Item {
 export interface Settings {
   /** 就寝目標 "HH:MM" */
   bedtime: string;
+  /** 通知を就寝の何分前に届けるか */
+  notifyMin: number;
 }
 
 /** 1夜ぶんの記録。キーは夜の日付（0〜4時台は前日の夜として数える） */

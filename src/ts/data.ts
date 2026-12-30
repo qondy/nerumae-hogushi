@@ -4,6 +4,10 @@ export const MAX_TITLE = 30;
 export const MAX_ITEMS_PER_KIND = 30;
 export const DEFAULT_BEDTIME = '23:00';
 
+/** 通知を就寝の何分前に届けるか（api/_reminder.ts の値とそろえる） */
+export const NOTIFY_OPTIONS = [30, 60, 90, 120];
+export const DEFAULT_NOTIFY_MIN = 60;
+
 /** メンテ項目のタイマー（秒）。0 はタイマーなし */
 export const SECONDS_OPTIONS = [0, 30, 60, 90, 120, 180, 300, 420, 600, 900, 1200];
 

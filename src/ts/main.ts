@@ -12,17 +12,19 @@ import {
 } from './calc';
 import {
   nightKey, addDays, nightLabel, shortLabel, bedtimeOf, clock, durationText, mmss, secondsText, offsetText,
-  monthKey, shiftMonth, monthLabel, monthGrid, TIME_RE,
+  monthKey, shiftMonth, monthLabel, monthGrid, notifyClock, TIME_RE,
 } from './dates';
 import {
   SECONDS_OPTIONS, OFFSET_OPTIONS, CARE_TEMPLATE, PREP_TEMPLATE, TIPS, RANKS, ONSET_LABELS, WAKE_LABELS,
-  MAX_ITEMS_PER_KIND, DEFAULT_BEDTIME,
+  MAX_ITEMS_PER_KIND, DEFAULT_BEDTIME, DEFAULT_NOTIFY_MIN, NOTIFY_OPTIONS,
 } from './data';
 import { Additive, Bath, Item, ItemKind, Night, Recipe, Settings } from './types';
 import {
   BATH_OFFSET_MIN, TEMP_OPTIONS, MIN_OPTIONS, GOALS, EXTRAS, ADDITIVE_CATEGORIES, MAX_RECIPES, MAX_ADDITIVES,
   emptyBath, tempText, bathSummary, goalOf, isGoalKey, randomRecipe, RecipeDraft,
 } from './bath';
+import { db } from './firebase';
+import { forgetPushOnLogout, mountPushPanel } from './webpush';
 import { KNOWLEDGE_CATEGORIES, KNOWLEDGE_ENTRIES } from './knowledge';
 import { initClickTracking, track } from './analytics';
 import { rankOf, renderRankCard, announceRankUp, celebrate, showPopup } from './wakuwaku';
@@ -57,6 +59,8 @@ const nightOverlay = $('night-modal-overlay');
 const bedtimeOverlay = $('bedtime-modal-overlay');
 const inputBedtime = $<HTMLInputElement>('input-bedtime');
 const inputBedtimeModal = $<HTMLInputElement>('input-bedtime-modal');
+
+const inputNotifyMin = $<HTMLSelectElement>('input-notify-min');
 
 const confirmOverlay = $('confirm-dialog-overlay');
 const btnConfirmOk = $<HTMLButtonElement>('btn-confirm-ok');
@@ -107,7 +111,7 @@ interface Timer {
 
 const state = {
   uid: null as string | null,
-  settings: { bedtime: DEFAULT_BEDTIME } as Settings,
+  settings: { bedtime: DEFAULT_BEDTIME, notifyMin: DEFAULT_NOTIFY_MIN } as Settings,
   items: [] as Item[],
   nights: new Map<string, Night>(),
   recipes: [] as Recipe[],
@@ -631,6 +635,16 @@ function renderItems(): void {
   if (document.activeElement !== inputBedtime) inputBedtime.value = state.settings.bedtime;
   $<HTMLButtonElement>('btn-bedtime-save').disabled = state.pending.has('bedtime');
 
+  const { bedtime, notifyMin } = state.settings;
+  const savingNotify = state.pending.has('notify-min');
+  if (!inputNotifyMin.options.length) fillSelect(inputNotifyMin, NOTIFY_OPTIONS, (v) => `就寝の${durationText(v)}前`, notifyMin);
+  if (!savingNotify) inputNotifyMin.value = String(notifyMin); // 保存に失敗したときは元の値に戻る
+  inputNotifyMin.disabled = savingNotify;
+  const at = notifyClock(bedtime, notifyMin);
+  $('notify-note').textContent = at
+    ? `毎晩 ${at} ごろに届きます（15分ほど前後します）。その夜のメンテとじゅんびが済んでいれば届きません。`
+    : '通知を届けられるのは17:00〜翌3:30の間です。いまの就寝時刻では届きません。';
+
   const care = careItems(state.items);
   const careBox = $('care-edit-list');
   careBox.replaceChildren();
@@ -787,8 +801,9 @@ function saveBedtime(value: string, onDone?: () => void): void {
   if (!uid) return;
   if (!TIME_RE.test(value)) { showToast('時刻を選んでください'); return; }
   void run('bedtime', async () => {
-    await saveSettings(uid, { bedtime: value });
-    state.settings = { bedtime: value };
+    const next = { ...state.settings, bedtime: value };
+    await saveSettings(uid, next);
+    state.settings = next;
     track('bedtime_save');
     showToast(`就寝の目標を ${value} にしました`);
     onDone?.();
@@ -807,6 +822,18 @@ $('bedtime-form').addEventListener('submit', (e) => {
 });
 $('btn-bedtime-close').addEventListener('click', () => closeOverlay(bedtimeOverlay));
 $('btn-bedtime-cancel').addEventListener('click', () => closeOverlay(bedtimeOverlay));
+
+inputNotifyMin.addEventListener('change', () => {
+  const uid = state.uid;
+  if (!uid) return;
+  const next = { ...state.settings, notifyMin: Number(inputNotifyMin.value) };
+  void run('notify-min', async () => {
+    await saveSettings(uid, next);
+    state.settings = next;
+    track('notify_time_save');
+    showToast(`就寝の${durationText(next.notifyMin)}前にお知らせします`);
+  }, SAVE_ERROR);
+});
 
 // ============================================================
 // Review
@@ -1417,7 +1444,14 @@ btnGoogleLogin.addEventListener('click', async () => {
 });
 
 $('btn-logout').addEventListener('click', () => {
-  void logout().catch(() => showToast('ログアウトできませんでした'));
+  const uid = state.uid;
+  if (!uid || state.pending.has('logout')) return;
+  state.pending.add('logout');
+  // 通信できないときも、ログアウトは3秒で先へ進める
+  const cleanup = Promise.race([forgetPushOnLogout(db, uid), new Promise<void>((r) => { window.setTimeout(r, 3000); })]);
+  void cleanup.then(() => logout())
+    .catch(() => showToast('ログアウトできませんでした'))
+    .finally(() => state.pending.delete('logout'));
 });
 
 function stopSubscriptions(): void {
@@ -1429,7 +1463,7 @@ onAuthChange((user: User | null) => {
   stopSubscriptions();
   stopTimer();
   [...OVERLAYS, confirmOverlay].forEach(closeOverlay);
-  state.settings = { bedtime: DEFAULT_BEDTIME };
+  state.settings = { bedtime: DEFAULT_BEDTIME, notifyMin: DEFAULT_NOTIFY_MIN };
   state.items = [];
   state.nights = new Map();
   state.recipes = [];
@@ -1466,6 +1500,13 @@ onAuthChange((user: User | null) => {
     showToast('データを読み込めませんでした。再読み込みしてください');
   };
   state.unsubscribers.push(
+    mountPushPanel({
+      box: $('push-box'),
+      db,
+      user,
+      description: '就寝の目標時刻に合わせて、快眠じゅんびを始める時間をお知らせします。',
+      onTrack: (name) => track(name),
+    }),
     subscribeSettings(user.uid, (s) => { state.settings = s; state.loaded.settings = true; renderAll(); }, onError),
     subscribeItems(user.uid, (items) => {
       state.items = items;
